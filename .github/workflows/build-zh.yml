@@ -8,6 +8,9 @@ on:
       - '.github/workflows/build-zh.yml'
       - 'zh-patches/**'
 
+permissions:
+  contents: write
+
 jobs:
   build:
     name: Build Chinese LiveContainer+SideStore
@@ -85,3 +88,13 @@ jobs:
         with:
           name: LiveContainer-zh.ipa
           path: LiveContainer-zh.ipa
+
+      - name: Publish Release with Chinese IPAs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "zh-${{ github.run_number }}" \
+            --repo "${{ github.repository }}" \
+            --title "LiveContainer + SideStore 全中文版 #${{ github.run_number }}" \
+            --notes "LiveContainer 与内置 SideStore 全中文版云编译产物。安装 LiveContainer+SideStore-zh.ipa。" \
+            "LiveContainer+SideStore-zh.ipa" "SideStore-zh.ipa" "LiveContainer-zh.ipa"
