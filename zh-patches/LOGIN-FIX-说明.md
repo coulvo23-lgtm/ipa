@@ -8,3 +8,5 @@ Apple GrandSlam 登录报 -20970 的问题：
 - X-MMe-Client-Info 中 <macOS; 规范为 <Mac OS X;
 
 底包仍为 LiveContainer 3.8.15 + SideStore 0.7.0（2026-12-06）全中文版。
+
+2026-12-28 晚间第三次触发编译（前两次 xcode-27 排队超时）。
