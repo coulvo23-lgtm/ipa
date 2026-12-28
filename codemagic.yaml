@@ -1,0 +1,55 @@
+workflows:
+  build-zh:
+    name: Build LiveContainer+SideStore 中文版（登录修复）
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      xcode: 27.2
+      vars:
+        scheme: LiveContainer
+        archive_path: archive
+    scripts:
+      - name: Install build tools
+        script: brew install ldid xcbeautify
+      - name: Clone LiveContainer and apply Chinese patch
+        script: |
+          git clone https://github.com/LiveContainer/LiveContainer.git LiveContainer-src
+          cd LiveContainer-src
+          git checkout 5e25b29094b47cce3112de078d5cf63ac363bb8d
+          git submodule update --init --recursive
+          git apply ../zh-patches/LiveContainer-zh.patch
+      - name: Clone SideStore and apply Chinese + login-fix patch
+        script: |
+          git clone https://github.com/SideStore/SideStore.git SideStore-zh-src
+          cd SideStore-zh-src
+          git checkout 613382511840fe3a8bcbb604eeb16edee492ce8e
+          git submodule update --init --recursive
+          git apply ../zh-patches/SideStore-zh.patch
+          grep -rn "X-Apple-Client-App-Name" Dependencies/SideSign/Sources/
+      - name: Build Chinese SideStore IPA
+        script: |
+          cd SideStore-zh-src
+          set -o pipefail
+          NSUnbufferedIO=YES make -B build 2>&1 | xcbeautify --renderer github-actions
+          make fakesign
+          make ipa
+          cp SideStore.ipa "$CM_BUILD_DIR/SideStore-zh.ipa"
+          ls -lh "$CM_BUILD_DIR/SideStore-zh.ipa"
+      - name: Archive LiveContainer
+        script: |
+          cd LiveContainer-src
+          set -o pipefail
+          xcodebuild archive -archivePath "$archive_path" -scheme "$scheme" -project LiveContainer.xcodeproj -sdk iphoneos -arch arm64 -configuration Release 2>&1 | xcbeautify --renderer github-actions
+      - name: Package LiveContainer+SideStore with Chinese SideStore
+        script: |
+          cd LiveContainer-src
+          sed -i '' 's|wget https://github.com/LiveContainer/SideStore/releases/download/nightly/SideStore.ipa|cp "$CM_BUILD_DIR/SideStore-zh.ipa" SideStore.ipa|' .github/build_github.sh
+          grep -n "SideStore.ipa" .github/build_github.sh
+          sh .github/build_github.sh
+          mv "LiveContainer+SideStore.ipa" "$CM_BUILD_DIR/LiveContainer+SideStore-zh.ipa"
+          mv "LiveContainer.ipa" "$CM_BUILD_DIR/LiveContainer-zh.ipa"
+          ls -lh "$CM_BUILD_DIR"/*.ipa
+    artifacts:
+      - LiveContainer+SideStore-zh.ipa
+      - SideStore-zh.ipa
+      - LiveContainer-zh.ipa
